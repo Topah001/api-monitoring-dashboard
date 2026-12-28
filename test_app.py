@@ -41,4 +41,8 @@ class MonitorTests(unittest.TestCase):
    item=app.create_check({'url':'http://api.example.org','timeout':2,'interval_seconds':10},self.db)
    result=app.run_check(item['id'],self.db,lambda *args: (_ for _ in ()).throw(TimeoutError('timed out')))
    self.assertFalse(result['ok']); self.assertIn('timed out',result['error'])
+ def test_other_websites_cannot_post(self):
+  sent=[]; h=app.Handler.__new__(app.Handler); h.path='/api/none'; h.respond=lambda code,data: sent.append(code)
+  for origin,code in (('https://evil.example',403),('null',403),('http://127.0.0.1:8001',404),(None,404)):
+   h.headers={'Origin':origin} if origin else {}; h.do_POST(); self.assertEqual(sent[-1],code)
 if __name__=='__main__': unittest.main()
